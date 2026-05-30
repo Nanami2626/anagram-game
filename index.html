@@ -1,5 +1,5 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
+html_content = """<!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -7,10 +7,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #111;
-            --text-color: #0f0;
-            --error-color: #f00;
-            --accent-color: #ff0;
+            --bg-color: #0b0b12;
+            --text-color: #39ff14;
+            --error-color: #ff0055;
+            --accent-color: #ffea00;
+            --panel-bg: #141423;
         }
         body {
             background-color: var(--bg-color);
@@ -26,108 +27,160 @@
             min-height: 100vh;
             box-sizing: border-box;
         }
+        * {
+            box-sizing: border-box;
+        }
         #game-container {
             width: 100%;
-            max-width: 400px;
+            max-width: 430px;
+            background: var(--panel-bg);
+            border: 4px solid var(--text-color);
+            padding: 30px 20px;
+            box-shadow: 0 0 20px rgba(57, 255, 20, 0.3);
+            border-radius: 8px;
         }
         .hidden { display: none !important; }
         #timer {
-            font-size: 24px;
+            font-size: 20px;
             color: var(--error-color);
-            margin-bottom: 20px;
-            animation: pulse 1s infinite;
+            margin-bottom: 25px;
+            text-shadow: 0 0 8px rgba(255, 0, 85, 0.5);
         }
-        @keyframes pulse {
-            0% { opacity: 1; }
-            50% { opacity: 0.5; }
-            100% { opacity: 1; }
+        #q-tracker {
+            font-size: 11px;
+            color: #8888b0;
+            margin-bottom: 15px;
         }
         #word-display {
-            font-size: 28px;
-            letter-spacing: 5px;
-            margin: 30px 0;
-            line-height: 1.5;
+            font-size: 24px;
+            letter-spacing: 2px;
+            margin: 35px 0;
+            line-height: 1.6;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            word-break: break-word;
         }
         input[type="text"] {
-            background: transparent;
-            border: 2px solid var(--text-color);
-            color: var(--text-color);
+            background: #000;
+            border: 3px solid var(--text-color);
+            color: #fff;
             font-family: 'Press Start 2P', monospace;
             font-size: 16px;
-            padding: 10px;
-            width: 80%;
+            padding: 12px;
+            width: 90%;
             text-transform: uppercase;
             text-align: center;
             outline: none;
-            margin-bottom: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+        input[type="text"]:focus {
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
         }
         button {
             background: var(--text-color);
-            color: var(--bg-color);
+            color: #000;
             border: none;
             font-family: 'Press Start 2P', monospace;
             font-size: 16px;
-            padding: 10px 20px;
+            padding: 12px 28px;
             cursor: pointer;
             text-transform: uppercase;
-            margin-top: 10px;
+            font-weight: bold;
+            border-radius: 4px;
+            box-shadow: 0 4px 0 #24b80e;
         }
-        button:active { transform: scale(0.95); }
+        button:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+        button:disabled {
+            background: #444;
+            color: #888;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
         #feedback {
-            margin-top: 20px;
-            font-size: 32px;
-            height: 40px;
+            margin-top: 25px;
+            font-size: 18px;
+            height: 30px;
+            letter-spacing: 1px;
         }
         #end-screen {
-            line-height: 1.8;
-            font-size: 12px;
             text-align: left;
-            border: 2px solid var(--text-color);
-            padding: 20px;
-            background: #000;
         }
-        .highlight { color: var(--accent-color); }
-        #start-screen h1 { font-size: 20px; line-height: 1.5; margin-bottom: 30px; }
+        #end-screen h2 {
+            text-align: center;
+            color: var(--accent-color);
+            font-size: 18px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 8px rgba(255, 234, 0, 0.4);
+        }
+        .result-item {
+            font-size: 14px;
+            margin: 18px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px dashed #22223b;
+            padding-bottom: 10px;
+        }
+        .result-label {
+            color: #fff;
+        }
+        .status-icon {
+            font-size: 16px;
+        }
+        #start-screen h1 { 
+            font-size: 22px; 
+            line-height: 1.6; 
+            margin-bottom: 35px;
+            color: var(--accent-color);
+            text-shadow: 0 0 10px rgba(255, 234, 0, 0.5);
+        }
+        .intro-text {
+            font-size: 10px;
+            color: #8888b0;
+            margin-bottom: 40px;
+            line-height: 1.8;
+        }
     </style>
 </head>
 <body>
 
-    <div id="start-screen" id="game-container">
-        <h1>ANAGRAM<br>CHALLENGE</h1>
-        <p style="font-size: 10px; color: #888; margin-bottom: 30px;">Tap START to begin</p>
-        <button onclick="startGame()">START</button>
-    </div>
+    <div id="game-container">
+        <div id="start-screen">
+            <h1>ANAGRAM<br>CHALLENGE</h1>
+            <p class="intro-text">Solve scrambled words<br>before the timer runs out.</p>
+            <button onclick="startGame()">START</button>
+        </div>
 
-    <div id="game-screen" class="hidden">
-        <div id="timer">--</div>
-        <div style="font-size: 12px; color: #888;">Question <span id="q-num">1</span>/6</div>
-        <div id="word-display">L-O-A-D-I-N-G</div>
-        <input type="text" id="answer-input" placeholder="TYPE HERE" autocomplete="off" autocorrect="off" autocapitalize="characters">
-        <br>
-        <button id="submit-btn" onclick="checkAnswer()">SUBMIT</button>
-        <div id="feedback"></div>
-    </div>
+        <div id="game-screen" class="hidden">
+            <div id="q-tracker">QUESTION <span id="q-num">1</span> OF 6</div>
+            <div id="timer">TIME LEFT: --s</div>
+            <div id="word-display">LOADING</div>
+            <input type="text" id="answer-input" placeholder="TYPE HERE" autocomplete="off" autocorrect="off" autocapitalize="characters">
+            <br>
+            <button id="submit-btn" onclick="checkAnswer()">SUBMIT</button>
+            <div id="feedback"></div>
+        </div>
 
-    <div id="end-screen" class="hidden">
-        <h2 style="text-align: center; color: var(--error-color);">TIME'S UP!</h2>
-        <p>請解出最後一題的人舉手。</p>
-        <p>如果你是 <span class="highlight">右桌 (Group B)</span>，你可能發現自己剛才已經放棄了思考。</p>
-        <p>其實你被騙了！這是一場關於<br><span class="highlight">「習得無助感 (Learned Helplessness)」</span>的心理學實驗。</p>
-        <p>你的前五題根本<strong style="color:var(--error-color);">無解</strong>，是體制與連續的挫折，讓你學會了放棄。</p>
+        <div id="end-screen" class="hidden">
+            <h2>CHALLENGE COMPLETED</h2>
+            <div id="results-list"></div>
+        </div>
     </div>
 
     <script>
-        // 抓取網址參數 (預設為 A 組)
         const urlParams = new URLSearchParams(window.location.search);
         const group = urlParams.get('group') === 'B' ? 'B' : 'A';
 
-        // 題目設定
         const questions = [
-            { time: 15, A: { display: "E - M - O - L - N", answer: "LEMON" }, B: { display: "W - H - O - V - Z", answer: "NONE" } },
-            { time: 15, A: { display: "S - H - A - M - E", answer: "SHAME" }, B: { display: "P - L - I - K - J", answer: "NONE" } },
-            { time: 15, A: { display: "B - A - R - E - D", answer: "BREAD" }, B: { display: "C - R - A - F - X", answer: "NONE" } },
-            { time: 15, A: { display: "S - P - I - R - N - G", answer: "SPRING"}, B: { display: "T - R - E - M - Q - U", answer: "NONE" } },
-            { time: 15, A: { display: "F - L - O - W - E - R", answer: "FLOWER"}, B: { display: "G - L - O - P - Z - Y", answer: "NONE" } },
+            { time: 15, A: { display: "M - O - L - N - E", answer: "LEMON" }, B: { display: "V - Z - O - W - H", answer: "NONE" } },
+            { time: 15, A: { display: "M - A - E - H - S", answer: "SHAME" }, B: { display: "K - J - P - I - L", answer: "NONE" } },
+            { time: 15, A: { display: "A - E - R - D - B", answer: "BREAD" }, B: { display: "X - R - A - C - F", answer: "NONE" } },
+            { time: 15, A: { display: "I - G - N - P - R - S", answer: "SPRING"}, B: { display: "Q - U - M - E - R - T", answer: "NONE" } },
+            { time: 15, A: { display: "O - W - R - L - E - F", answer: "FLOWER"}, B: { display: "Z - Y - P - O - G - L", answer: "NONE" } },
             { time: 20, A: { display: "C - I - N - E - R - A - M - A", answer: "AMERICAN" }, B: { display: "C - I - N - E - R - A - M - A", answer: "AMERICAN" } }
         ];
 
@@ -135,13 +188,24 @@
         let timerInterval;
         let timeLeft = 0;
         let hasAnsweredCorrectly = false;
+        let finalResults = [];
 
-        // 建立 Web Audio API 音效 (免外部檔案)
         const AudioContext = window.AudioContext || window.webkitAudioContext;
-        const audioCtx = new AudioContext();
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
 
         function playSound(type) {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+            initAudio();
+            if (!audioCtx) return;
+            
             const osc = audioCtx.createOscillator();
             const gainNode = audioCtx.createGain();
             osc.connect(gainNode);
@@ -149,29 +213,26 @@
 
             const now = audioCtx.currentTime;
             if (type === 'success') {
-                // 成功音效 (瑪利歐吃金幣感)
                 osc.type = 'square';
-                osc.frequency.setValueAtTime(880, now); // A5
-                osc.frequency.setValueAtTime(1108.73, now + 0.1); // C#6
-                gainNode.gain.setValueAtTime(0.1, now);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.frequency.setValueAtTime(880, now); 
+                osc.frequency.setValueAtTime(1108.73, now + 0.08); 
+                gainNode.gain.setValueAtTime(0.08, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
                 osc.start(now);
-                osc.stop(now + 0.3);
+                osc.stop(now + 0.25);
             } else {
-                // 失敗音效 (沉悶的錯誤聲)
                 osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(150, now);
-                osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
-                gainNode.gain.setValueAtTime(0.1, now);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.frequency.setValueAtTime(130, now);
+                osc.frequency.exponentialRampToValueAtTime(65, now + 0.3);
+                gainNode.gain.setValueAtTime(0.12, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
                 osc.start(now);
                 osc.stop(now + 0.3);
             }
         }
 
         function startGame() {
-            // 初始化音效引擎
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+            initAudio();
             document.getElementById('start-screen').classList.add('hidden');
             document.getElementById('game-screen').classList.remove('hidden');
             loadQuestion();
@@ -190,7 +251,7 @@
 
             document.getElementById('q-num').innerText = currentQIndex + 1;
             document.getElementById('word-display').innerText = qData.display;
-            document.getElementById('timer').innerText = timeLeft;
+            document.getElementById('timer').innerText = "TIME LEFT: " + timeLeft + "s";
             document.getElementById('feedback').innerHTML = "";
             
             const inputField = document.getElementById('answer-input');
@@ -205,17 +266,20 @@
 
         function updateTimer() {
             timeLeft--;
-            document.getElementById('timer').innerText = timeLeft;
+            document.getElementById('timer').innerText = "TIME LEFT: " + timeLeft + "s";
             
             if (timeLeft <= 0) {
                 clearInterval(timerInterval);
+                if (!hasAnsweredCorrectly) {
+                    finalResults.push('❌');
+                }
                 currentQIndex++;
                 loadQuestion();
             }
         }
 
         function checkAnswer() {
-            if (hasAnsweredCorrectly) return; // 答對了就等時間到
+            if (hasAnsweredCorrectly) return; 
 
             const inputField = document.getElementById('answer-input');
             const userAnswer = inputField.value.trim().toUpperCase();
@@ -228,7 +292,7 @@
                 inputField.disabled = true;
                 document.getElementById('submit-btn').disabled = true;
                 hasAnsweredCorrectly = true;
-                // 為了讓全班進度一致，答對後仍需等待計時器跑完，不立刻跳轉
+                finalResults.push('✅');
             } else {
                 playSound('fail');
                 document.getElementById('feedback').innerHTML = "💀 ERROR 💀";
@@ -236,14 +300,12 @@
                 inputField.value = "";
                 inputField.focus();
                 
-                // 1秒後清除錯誤訊息
                 setTimeout(() => {
                     if (!hasAnsweredCorrectly) document.getElementById('feedback').innerHTML = "";
                 }, 1000);
             }
         }
 
-        // 支援 Enter 鍵送出
         document.getElementById('answer-input').addEventListener('keypress', function (e) {
             if (e.key === 'Enter') {
                 checkAnswer();
@@ -254,7 +316,26 @@
             clearInterval(timerInterval);
             document.getElementById('game-screen').classList.add('hidden');
             document.getElementById('end-screen').classList.remove('hidden');
+
+            const resultsList = document.getElementById('results-list');
+            resultsList.innerHTML = "";
+            
+            finalResults.forEach((res, index) => {
+                const item = document.createElement('div');
+                item.className = "result-item";
+                item.innerHTML = `
+                    <span class="result-label">QUESTION 0${index + 1}</span>
+                    <span class="status-icon">${res}</span>
+                `;
+                resultsList.appendChild(item);
+            });
         }
     </script>
 </body>
 </html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("File index.html generated successfully.")
