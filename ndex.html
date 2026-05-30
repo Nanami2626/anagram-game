@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Anagram Challenge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #111;
+            --text-color: #0f0;
+            --error-color: #f00;
+            --accent-color: #ff0;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Press Start 2P', monospace;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        #game-container {
+            width: 100%;
+            max-width: 400px;
+        }
+        .hidden { display: none !important; }
+        #timer {
+            font-size: 24px;
+            color: var(--error-color);
+            margin-bottom: 20px;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        #word-display {
+            font-size: 28px;
+            letter-spacing: 5px;
+            margin: 30px 0;
+            line-height: 1.5;
+        }
+        input[type="text"] {
+            background: transparent;
+            border: 2px solid var(--text-color);
+            color: var(--text-color);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 16px;
+            padding: 10px;
+            width: 80%;
+            text-transform: uppercase;
+            text-align: center;
+            outline: none;
+            margin-bottom: 15px;
+        }
+        button {
+            background: var(--text-color);
+            color: var(--bg-color);
+            border: none;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 16px;
+            padding: 10px 20px;
+            cursor: pointer;
+            text-transform: uppercase;
+            margin-top: 10px;
+        }
+        button:active { transform: scale(0.95); }
+        #feedback {
+            margin-top: 20px;
+            font-size: 32px;
+            height: 40px;
+        }
+        #end-screen {
+            line-height: 1.8;
+            font-size: 12px;
+            text-align: left;
+            border: 2px solid var(--text-color);
+            padding: 20px;
+            background: #000;
+        }
+        .highlight { color: var(--accent-color); }
+        #start-screen h1 { font-size: 20px; line-height: 1.5; margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" id="game-container">
+        <h1>ANAGRAM<br>CHALLENGE</h1>
+        <p style="font-size: 10px; color: #888; margin-bottom: 30px;">Tap START to begin</p>
+        <button onclick="startGame()">START</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <div id="timer">--</div>
+        <div style="font-size: 12px; color: #888;">Question <span id="q-num">1</span>/6</div>
+        <div id="word-display">L-O-A-D-I-N-G</div>
+        <input type="text" id="answer-input" placeholder="TYPE HERE" autocomplete="off" autocorrect="off" autocapitalize="characters">
+        <br>
+        <button id="submit-btn" onclick="checkAnswer()">SUBMIT</button>
+        <div id="feedback"></div>
+    </div>
+
+    <div id="end-screen" class="hidden">
+        <h2 style="text-align: center; color: var(--error-color);">TIME'S UP!</h2>
+        <p>請解出最後一題的人舉手。</p>
+        <p>如果你是 <span class="highlight">右桌 (Group B)</span>，你可能發現自己剛才已經放棄了思考。</p>
+        <p>其實你被騙了！這是一場關於<br><span class="highlight">「習得無助感 (Learned Helplessness)」</span>的心理學實驗。</p>
+        <p>你的前五題根本<strong style="color:var(--error-color);">無解</strong>，是體制與連續的挫折，讓你學會了放棄。</p>
+    </div>
+
+    <script>
+        // 抓取網址參數 (預設為 A 組)
+        const urlParams = new URLSearchParams(window.location.search);
+        const group = urlParams.get('group') === 'B' ? 'B' : 'A';
+
+        // 題目設定
+        const questions = [
+            { time: 15, A: { display: "E - M - O - L - N", answer: "LEMON" }, B: { display: "W - H - O - V - Z", answer: "NONE" } },
+            { time: 15, A: { display: "S - H - A - M - E", answer: "SHAME" }, B: { display: "P - L - I - K - J", answer: "NONE" } },
+            { time: 15, A: { display: "B - A - R - E - D", answer: "BREAD" }, B: { display: "C - R - A - F - X", answer: "NONE" } },
+            { time: 15, A: { display: "S - P - I - R - N - G", answer: "SPRING"}, B: { display: "T - R - E - M - Q - U", answer: "NONE" } },
+            { time: 15, A: { display: "F - L - O - W - E - R", answer: "FLOWER"}, B: { display: "G - L - O - P - Z - Y", answer: "NONE" } },
+            { time: 20, A: { display: "C - I - N - E - R - A - M - A", answer: "AMERICAN" }, B: { display: "C - I - N - E - R - A - M - A", answer: "AMERICAN" } }
+        ];
+
+        let currentQIndex = 0;
+        let timerInterval;
+        let timeLeft = 0;
+        let hasAnsweredCorrectly = false;
+
+        // 建立 Web Audio API 音效 (免外部檔案)
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+            if (type === 'success') {
+                // 成功音效 (瑪利歐吃金幣感)
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(880, now); // A5
+                osc.frequency.setValueAtTime(1108.73, now + 0.1); // C#6
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else {
+                // 失敗音效 (沉悶的錯誤聲)
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+        }
+
+        function startGame() {
+            // 初始化音效引擎
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQIndex >= questions.length) {
+                showEndScreen();
+                return;
+            }
+
+            hasAnsweredCorrectly = false;
+            const q = questions[currentQIndex];
+            timeLeft = q.time;
+            const qData = group === 'B' ? q.B : q.A;
+
+            document.getElementById('q-num').innerText = currentQIndex + 1;
+            document.getElementById('word-display').innerText = qData.display;
+            document.getElementById('timer').innerText = timeLeft;
+            document.getElementById('feedback').innerHTML = "";
+            
+            const inputField = document.getElementById('answer-input');
+            inputField.value = "";
+            inputField.disabled = false;
+            document.getElementById('submit-btn').disabled = false;
+            inputField.focus();
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                currentQIndex++;
+                loadQuestion();
+            }
+        }
+
+        function checkAnswer() {
+            if (hasAnsweredCorrectly) return; // 答對了就等時間到
+
+            const inputField = document.getElementById('answer-input');
+            const userAnswer = inputField.value.trim().toUpperCase();
+            const qData = group === 'B' ? questions[currentQIndex].B : questions[currentQIndex].A;
+
+            if (userAnswer === qData.answer) {
+                playSound('success');
+                document.getElementById('feedback').innerHTML = "⭐ CORRECT ⭐";
+                document.getElementById('feedback').style.color = "var(--accent-color)";
+                inputField.disabled = true;
+                document.getElementById('submit-btn').disabled = true;
+                hasAnsweredCorrectly = true;
+                // 為了讓全班進度一致，答對後仍需等待計時器跑完，不立刻跳轉
+            } else {
+                playSound('fail');
+                document.getElementById('feedback').innerHTML = "💀 ERROR 💀";
+                document.getElementById('feedback').style.color = "var(--error-color)";
+                inputField.value = "";
+                inputField.focus();
+                
+                // 1秒後清除錯誤訊息
+                setTimeout(() => {
+                    if (!hasAnsweredCorrectly) document.getElementById('feedback').innerHTML = "";
+                }, 1000);
+            }
+        }
+
+        // 支援 Enter 鍵送出
+        document.getElementById('answer-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        function showEndScreen() {
+            clearInterval(timerInterval);
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
